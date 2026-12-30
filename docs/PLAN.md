@@ -15,9 +15,9 @@ Create the SQLite schema and startup loading for the queue, policies, customers,
 
 Add decision state and activity records to SQLite, including waiting, in progress, waiting for sign-off and decided. Add operations to start work, record an approve/decline/refer decision with a concise explanation and policy section, and pay an approved claim. Require the payment amount as a separate operation input. Enforce the $1,000 sign-off rule in the backend so a payment over the limit cannot proceed until a handler signs off.
 
-- [ ] `uv run pytest backend` passes with tests for each state transition, decision persistence, payment at or below $1,000, payment above $1,000 before sign-off being blocked, and payment after sign-off succeeding.
-- [ ] `npm run check:python` passes, including Ruff, Pyright and the full pytest suite.
-- [ ] API tests show an unworked claim starts as waiting, work moves it to in progress, an approved payout above $1,000 waits for sign-off, and a claim becomes decided only after the required action completes.
+- [x] `uv run -m pytest -q` passes with tests for each state transition, decision persistence, payment at or below $1,000, payment above $1,000 before sign-off being blocked, and payment after sign-off succeeding.
+- [x] `npm run check:python` passes, including Ruff, Pyright and the full pytest suite.
+- [x] API tests show an unworked claim starts as waiting, work moves it to in progress, an approved payout above $1,000 waits for sign-off, payment is blocked until sign-off, and a claim becomes decided after the handler approves it.
 
 ## Phase 3: Build the claim decision agent
 

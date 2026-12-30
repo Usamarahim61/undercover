@@ -32,10 +32,10 @@ Replace the health-only tool with backend API tools for reading a claim and its 
 
 Replace the health page with the claims queue and claim detail views. Show each claim's state, the full claim and policy context, the agent's decision and reasons, and a live or refreshed step-by-step activity feed while work runs. Add a read-only view of the agent instructions and a handler sign-off action for payouts over $1,000. Apply the UnderCover brand palette, typography and surfaces.
 
-- [ ] Dashboard unit tests pass for queue states, claim details, activity updates, instruction display and sign-off controls.
-- [ ] `npm run check:ts` passes from the repository root.
-- [ ] In a browser, verify the queue displays waiting, in progress, waiting for sign-off and decided claims with keyboard-accessible navigation.
-- [ ] In a browser, verify claim detail shows the decision, explanation and policy section; the instructions are read only; and a payout over $1,000 exposes sign-off while payment remains blocked before sign-off.
+- [x] Dashboard unit tests pass for queue states, claim details, activity updates, instruction display and sign-off controls.
+- [x] `npm run check:ts` passes from the repository root.
+- [x] Playwright browser tests verify the four queue states, claim context and supporting documents, keyboard-operable queue selection, and the read-only instruction view.
+- [x] Playwright browser tests verify a payout over $1,000 requires sign-off, then records only a simulated payment after sign-off.
 
 ## Phase 5: Connect the complete pilot workflow
 

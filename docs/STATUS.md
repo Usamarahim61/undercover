@@ -12,9 +12,12 @@ The pilot is in progress.
   Instructions are served read only by the backend. Run `uv run -m agent` to
   work waiting claims in queue order, or `uv run -m agent CLM-1001` for one
   claim. Both commands need `OPENROUTER_API_KEY` in `.env`.
-- `dashboard/`: the starter backend-health page remains in place while the
-  handler views are built.
-- `e2e/`: the starter backend-health browser test remains in place.
+- `dashboard/`: a branded claims queue and claim detail view show customer
+  history, policy wording, items, evidence, decision and activity. The
+  instructions are read only. An eligible handler can sign off a high payout
+  and record its simulated payment.
+- `e2e/`: Playwright covers queue states, claim context, instructions and the
+  high-payout sign-off flow with a stubbed API.
 
 Run the backend and dashboard together with `npm run dev`. Run the checks with
 `npm run check`.

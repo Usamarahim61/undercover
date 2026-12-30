@@ -50,6 +50,6 @@ Wire the dashboard to the backend and agent so a handler can select a claim, wat
 
 Update `docs/STATUS.md` with the implemented capabilities, setup and run commands, and the commands for running the agent against the queue or one claim. Keep the existing course conventions and avoid exposing evaluation files in product flows.
 
-- [ ] `npm run check` passes all configured Python, TypeScript and Playwright checks.
-- [ ] `docs/STATUS.md` includes commands for starting the app, `uv run -m agent` to work the queue in order, and `uv run -m agent CLM-1001` to work one claim.
-- [ ] The backend health endpoint and dashboard both respond from the running development app; product data paths exclude the held-out evaluation files.
+- [x] `npm run check` passes all configured Python, TypeScript and Playwright checks.
+- [x] `docs/STATUS.md` includes commands for starting the app, `uv run -m agent` to work the queue in order, and `uv run -m agent CLM-1001` to work one claim.
+- [x] The backend health endpoint and dashboard both respond from the running development app; product data paths exclude the held-out evaluation files.

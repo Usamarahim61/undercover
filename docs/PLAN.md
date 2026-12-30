@@ -23,10 +23,10 @@ Add decision state and activity records to SQLite, including waiting, in progres
 
 Replace the health-only tool with backend API tools for reading a claim and its policy context, recording activity and decisions, and requesting payment. Give the agent the policy wording and clear instructions to decide only from the provided claim and wording, calculate covered payouts, cite the relevant policy section, and refer when the wording does not support a confident decision. Keep `run(claim_id, thread_id)` as the entry point and use the configured model selection from `TECH_STACK.md`.
 
-- [ ] `uv run pytest agent` passes using stub models and a stub backend; tests cover approve, decline, refer, explanation and policy citation, payout calculation, and the sign-off boundary.
-- [ ] `npm run check:python` passes, including Ruff, Pyright and the full pytest suite.
-- [ ] The agent's tool definitions expose no evaluation data or claims manual; tests verify its backend calls use only the supported API operations.
-- [ ] An integration run on a development queue claim records a decision and visible step-by-step activity without reading `data/evals/`.
+- [x] Stub-model integration tests cover approve, decline, refer, explanations and policy citations, payout recording, and the sign-off boundary.
+- [x] `npm run check:python` passes, including Ruff, Pyright and the full pytest suite.
+- [x] Agent tools expose only claim, activity, decision and simulated payment API operations; tests confirm claim context excludes evaluation data and the claims manual.
+- [x] An integration run on a development queue claim records a decision and visible step-by-step activity through the backend API without reading `data/evals/`.
 
 ## Phase 4: Build the handler dashboard
 

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from backend.database import Database
 
 DATABASE_PATH = Path(__file__).resolve().with_name("undercover.sqlite3")
+INSTRUCTIONS_PATH = Path(__file__).resolve().parents[1] / "agent" / "instructions.md"
 
 
 @asynccontextmanager
@@ -64,6 +65,12 @@ class PaymentInput(BaseModel):
 def health() -> dict[str, str]:
     """Check that the backend is running."""
     return {"status": "ok"}
+
+
+@app.get("/api/instructions", operation_id="get_instructions")
+def get_instructions() -> dict[str, str]:
+    """Read the UnderCover Agent instructions."""
+    return {"instructions": INSTRUCTIONS_PATH.read_text(encoding="utf-8")}
 
 
 @app.get("/api/claims", operation_id="list_claims")

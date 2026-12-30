@@ -1,10 +1,15 @@
 # Status
 
-A hello-world skeleton with every check in place:
+The pilot is in progress.
 
-- `backend/`: one route, `GET /api/health`
-- `agent/`: the entry point `run(claim_id, thread_id)`, with one tool that calls the health route
-- `dashboard/`: one page that shows whether the backend is up
-- `e2e/`: one test of that page
+- `backend/`: FastAPI and SQLite load the queue, customers, policies, plans,
+  handlers, company settings and policy wording from `data/`. The API exposes
+  the queue and full claim context. The evaluation folder is not loaded.
+- `agent/`: the original health-check agent remains in place while the claim
+  workflow is built.
+- `dashboard/`: the starter backend-health page remains in place while the
+  handler views are built.
+- `e2e/`: the starter backend-health browser test remains in place.
 
-Nothing of UnderCover is built yet. Update this file as you build.
+Run the backend and dashboard together with `npm run dev`. Run the checks with
+`npm run check`.

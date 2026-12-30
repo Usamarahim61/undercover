@@ -11,6 +11,7 @@ export interface ClaimSummary {
   summary: string;
   amount_claimed: number;
   status: ClaimStatus;
+  run_requested: boolean;
 }
 
 export interface ClaimDecision {
@@ -58,6 +59,7 @@ export interface ClaimDetail {
   items: ClaimItem[];
   documents: ClaimDocument[];
   status: ClaimStatus;
+  run_requested: boolean;
   customer: {
     name: string;
     previous_claims: PreviousClaim[];

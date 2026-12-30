@@ -9,6 +9,7 @@ const queue = [
     summary: "Flight home canceled by the airline.",
     amount_claimed: 420,
     status: "waiting",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1002",
@@ -18,6 +19,7 @@ const queue = [
     summary: "Bag arrived late.",
     amount_claimed: 180,
     status: "in_progress",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1003",
@@ -27,6 +29,7 @@ const queue = [
     summary: "Camera was stolen.",
     amount_claimed: 1300,
     status: "waiting_for_signoff",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1004",
@@ -36,6 +39,7 @@ const queue = [
     summary: "Passport replacement costs.",
     amount_claimed: 240,
     status: "decided",
+    run_requested: false,
   },
 ];
 
@@ -85,6 +89,7 @@ function detail(claimId: string, status: string, paid: boolean) {
       },
     ],
     status: paid ? "decided" : status,
+    run_requested: claimId === "CLM-1001" && status === "in_progress",
     customer: {
       name: claimDetails.customer_name,
       previous_claims: [],
@@ -117,7 +122,10 @@ function detail(claimId: string, status: string, paid: boolean) {
     payment_amount: paid ? 1200 : null,
     activities: [
       {
-        message: "Reviewed the claim documents.",
+        message:
+          claimId === "CLM-1001" && status === "in_progress"
+            ? "Agent started working on the claim."
+            : "Reviewed the claim documents.",
         created_at: "2026-06-25T12:00:00+00:00",
       },
     ],
@@ -127,12 +135,17 @@ function detail(claimId: string, status: string, paid: boolean) {
 async function mockPilotApi(page: Page) {
   let signedOff = false;
   let paid = false;
+  let runStarted = false;
   await page.route("**/api/claims", async (route) => {
-    const claims = queue.map((claim) =>
-      paid && claim.claim_id === "CLM-1003"
-        ? { ...claim, status: "decided" }
-        : claim,
-    );
+    const claims = queue.map((claim) => {
+      if (paid && claim.claim_id === "CLM-1003") {
+        return { ...claim, status: "decided", run_requested: false };
+      }
+      if (runStarted && claim.claim_id === "CLM-1001") {
+        return { ...claim, status: "in_progress", run_requested: true };
+      }
+      return claim;
+    });
     await route.fulfill({ json: claims });
   });
   await page.route("**/api/handlers", async (route) => {
@@ -162,19 +175,21 @@ async function mockPilotApi(page: Page) {
       await route.fulfill({ json: { status: "decided" } });
       return;
     }
+    if (url.pathname.endsWith("/run")) {
+      runStarted = true;
+      await route.fulfill({ status: 202, json: { status: "queued" } });
+      return;
+    }
     if (url.pathname.endsWith("/pay")) {
       expect(signedOff).toBe(true);
       paid = true;
       await route.fulfill({ json: { status: "simulated", amount: 1200 } });
       return;
     }
-    await route.fulfill({
-      json: detail(
-        claimId,
-        claimId === "CLM-1003" ? "waiting_for_signoff" : "waiting",
-        paid,
-      ),
-    });
+    let claimStatus = "waiting";
+    if (claimId === "CLM-1003") claimStatus = "waiting_for_signoff";
+    else if (runStarted && claimId === "CLM-1001") claimStatus = "in_progress";
+    await route.fulfill({ json: detail(claimId, claimStatus, paid) });
   });
 }
 
@@ -210,6 +225,17 @@ test("lets a handler select a queue claim with the keyboard", async ({
   await claim.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Claim CLM-1002")).toBeVisible();
+});
+
+test("starts an agent run and shows its activity", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Run agent" }).click();
+  await expect(
+    page.getByText("Agent started working on the claim."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /CLM-1001 In progress/ }),
+  ).toBeVisible();
 });
 
 test("shows read-only agent instructions", async ({ page }) => {

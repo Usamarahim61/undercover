@@ -2,6 +2,44 @@ import { date, money } from "../format";
 import type { ClaimDetail, Handler } from "../types";
 import { ActivityList } from "./ActivityList";
 
+export function RunAgentCard({
+  claim,
+  saving,
+  onRun,
+}: Readonly<{
+  claim: ClaimDetail;
+  saving: boolean;
+  onRun: () => void;
+}>) {
+  if (claim.status !== "waiting") return null;
+  let buttonLabel = "Run agent";
+  if (saving) buttonLabel = "Starting agent…";
+  else if (claim.run_requested) buttonLabel = "Agent queued";
+  return (
+    <section aria-label="Agent run" className="run-card">
+      <div>
+        <p className="eyebrow">Claims review</p>
+        <h3>
+          {claim.run_requested ? "Agent queued" : "Ready for agent review"}
+        </h3>
+        <p aria-live="polite">
+          {claim.run_requested
+            ? "The agent will update this claim as it works."
+            : "Start the agent to review the claim against its policy."}
+        </p>
+      </div>
+      <button
+        className="primary-button"
+        disabled={saving || claim.run_requested}
+        onClick={onRun}
+        type="button"
+      >
+        {buttonLabel}
+      </button>
+    </section>
+  );
+}
+
 export function SignOffCard({
   claim,
   handlers,

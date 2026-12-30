@@ -29,6 +29,13 @@ function numberField(record: Record<string, unknown>, key: string): number {
   return value;
 }
 
+function booleanField(record: Record<string, unknown>, key: string): boolean {
+  const value = record[key];
+  if (typeof value !== "boolean")
+    throw new Error(`Invalid ${key} from backend`);
+  return value;
+}
+
 function recordField(
   record: Record<string, unknown>,
   key: string,
@@ -75,6 +82,7 @@ function parseSummary(value: unknown): ClaimSummary {
     summary: stringField(value, "summary"),
     amount_claimed: numberField(value, "amount_claimed"),
     status: statusField(value),
+    run_requested: booleanField(value, "run_requested"),
   };
 }
 
@@ -162,6 +170,7 @@ function parseClaimDetail(value: unknown): ClaimDetail {
     items: arrayField(value, "items").map(parseItem),
     documents: arrayField(value, "documents").map(parseDocument),
     status: statusField(value),
+    run_requested: booleanField(value, "run_requested"),
     customer: {
       name: stringField(customer, "name"),
       previous_claims: arrayField(customer, "previous_claims").map(
@@ -267,5 +276,11 @@ export async function payClaim(claimId: string, amount: number): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ amount }),
+  });
+}
+
+export async function runAgent(claimId: string): Promise<void> {
+  await request(`/api/claims/${encodeURIComponent(claimId)}/run`, {
+    method: "POST",
   });
 }

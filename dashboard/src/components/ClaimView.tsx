@@ -8,6 +8,7 @@ import {
   ItemsCard,
   OverviewCard,
   PolicyCard,
+  RunAgentCard,
   SignOffCard,
 } from "./ClaimCards";
 
@@ -15,6 +16,7 @@ interface ClaimViewProps {
   claim: ClaimDetail;
   handlers: Handler[];
   saving: boolean;
+  onRun: () => void;
   onSignOff: (handlerId: string) => void;
 }
 
@@ -22,6 +24,7 @@ export function ClaimView({
   claim,
   handlers,
   saving,
+  onRun,
   onSignOff,
 }: Readonly<ClaimViewProps>) {
   return (
@@ -34,6 +37,7 @@ export function ClaimView({
         </div>
         <StatusBadge status={claim.status} />
       </div>
+      <RunAgentCard claim={claim} onRun={onRun} saving={saving} />
       <SignOffCard
         claim={claim}
         handlers={handlers}

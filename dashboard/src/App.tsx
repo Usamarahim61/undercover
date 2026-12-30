@@ -5,6 +5,7 @@ import {
   fetchHandlers,
   fetchInstructions,
   payClaim,
+  runAgent,
   signOffClaim,
 } from "./api";
 import { DetailPanel } from "./components/DetailPanel";
@@ -63,9 +64,11 @@ export function App() {
     if (!selectedClaimId || page !== "claims") return;
     let active = true;
     const refresh = () => {
-      void fetchClaim(selectedClaimId)
-        .then((value) => {
-          if (active) setClaim(value);
+      void Promise.all([fetchClaim(selectedClaimId), fetchClaims()])
+        .then(([value, queue]) => {
+          if (!active) return;
+          setClaim(value);
+          setClaims(queue);
         })
         .catch((reason: unknown) => {
           if (active) {
@@ -128,6 +131,27 @@ export function App() {
     }
   }
 
+  async function handleRun() {
+    if (visibleClaim?.status !== "waiting") return;
+    setSaving(true);
+    setError(null);
+    try {
+      await runAgent(visibleClaim.claim_id);
+      const [updated, queue] = await Promise.all([
+        fetchClaim(visibleClaim.claim_id),
+        fetchClaims(),
+      ]);
+      setClaim(updated);
+      setClaims(queue);
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "Could not start the agent.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="app-frame">
       <Topbar page={page} onNavigate={setPage} />
@@ -152,6 +176,9 @@ export function App() {
           <DetailPanel
             claim={visibleClaim}
             handlers={handlers}
+            onRun={() => {
+              void handleRun();
+            }}
             onSignOff={(handlerId) => {
               void handleSignOff(handlerId);
             }}

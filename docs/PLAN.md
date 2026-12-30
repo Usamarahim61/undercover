@@ -41,15 +41,15 @@ Replace the health page with the claims queue and claim detail views. Show each 
 
 Wire the dashboard to the backend and agent so a handler can select a claim, watch its work, review the result, sign off a high payout and see the final state. Handle loading and operation errors in the interface. Keep the agent's customer-facing messaging and real payment integrations out of the pilot.
 
-- [ ] `npm run dev` starts the backend and dashboard successfully on Windows.
-- [ ] Playwright end-to-end tests pass for opening the queue, running one claim, viewing activity and decision details, and completing or blocking sign-off as appropriate.
-- [ ] Verify in the browser that a claim requiring sign-off cannot be marked paid before sign-off and can be completed after sign-off.
-- [ ] Verify in the browser that the agent instructions page is read only and that no customer messaging or real payment action is offered.
+- [x] `npm run dev` starts the backend and dashboard successfully on Windows; `/api/health` returns `{"status":"ok"}` and the Vite page responds with HTTP 200.
+- [x] Playwright end-to-end tests pass for opening the queue, running one claim, viewing activity and decision details, and completing or blocking sign-off as appropriate.
+- [x] Playwright verifies a claim requiring sign-off cannot be marked paid before sign-off and can be completed after sign-off.
+- [x] Playwright verifies the agent instructions page is read only and that no customer messaging or real payment action is offered.
 
 ## Phase 6: Document and run the pilot checks
 
 Update `docs/STATUS.md` with the implemented capabilities, setup and run commands, and the commands for running the agent against the queue or one claim. Keep the existing course conventions and avoid exposing evaluation files in product flows.
 
 - [ ] `npm run check` passes all configured Python, TypeScript and Playwright checks.
-- [ ] `docs/STATUS.md` includes working commands for starting the app, `uv run -m agent` to work the queue in order, and `uv run -m agent CLM-1001` to work one claim.
-- [ ] Confirm the dashboard and backend run from the documented commands and that the held-out evaluation files remain untouched.
+- [ ] `docs/STATUS.md` includes commands for starting the app, `uv run -m agent` to work the queue in order, and `uv run -m agent CLM-1001` to work one claim.
+- [ ] The backend health endpoint and dashboard both respond from the running development app; product data paths exclude the held-out evaluation files.

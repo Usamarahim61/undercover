@@ -563,6 +563,29 @@ summary:focus-visible {
   background: #fff1ec;
 }
 
+.run-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: #e3f7f1;
+}
+
+.run-card h3 {
+  margin: 5px 0 4px;
+  font-size: 16px;
+}
+
+.run-card p:not(.eyebrow) {
+  margin: 0;
+  color: #244c58;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .signoff-card h3 {
   margin-bottom: 6px;
 }
@@ -718,6 +741,11 @@ summary:focus-visible {
   }
 
   .signoff-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .run-card {
     align-items: stretch;
     flex-direction: column;
   }

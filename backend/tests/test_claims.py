@@ -142,3 +142,45 @@ def test_referred_claim_is_decided_and_cannot_be_paid():
     finally:
         main.app.state.database = None
         database.close()
+
+
+def test_run_endpoint_reserves_one_agent_job(
+    monkeypatch,
+):
+    client, database = client_for()
+    runs = []
+    monkeypatch.setattr(
+        main,
+        "run_agent_task",
+        lambda claim_id, thread_id, seeded: runs.append((claim_id, thread_id, seeded)),
+    )
+    try:
+        response = client.post("/api/claims/CLM-1001/run")
+        assert response.status_code == 202
+        assert response.json() == {"status": "queued"}
+        claim = client.get("/api/claims/CLM-1001").json()
+        assert claim["run_requested"] is True
+        assert len(runs) == 1
+        duplicate = client.post("/api/claims/CLM-1001/run")
+        assert duplicate.status_code == 409
+        assert len(runs) == 1
+    finally:
+        main.app.state.database = None
+        database.close()
+
+
+def test_unfinished_agent_run_returns_claim_to_waiting():
+    client, database = client_for()
+    try:
+        database.reserve_agent_run("CLM-1001")
+        database.start_claim("CLM-1001")
+        database.finish_agent_run("CLM-1001")
+        claim = client.get("/api/claims/CLM-1001").json()
+        assert claim["status"] == "waiting"
+        assert claim["run_requested"] is False
+        assert (
+            claim["activities"][-1]["message"] == "Agent run ended before a decision."
+        )
+    finally:
+        main.app.state.database = None
+        database.close()

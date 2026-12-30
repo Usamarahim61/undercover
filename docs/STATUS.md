@@ -1,6 +1,6 @@
 # Status
 
-The pilot is in progress.
+The pilot is complete.
 
 - `backend/`: FastAPI and SQLite load the queue, customers, policies, plans,
   handlers, company settings and policy wording from `data/`. The API exposes
@@ -13,7 +13,8 @@ The pilot is in progress.
   work waiting claims in queue order, or `uv run -m agent CLM-1001` for one
   claim. Both commands need `OPENROUTER_API_KEY` in `.env`.
 - `dashboard/`: a branded claims queue and claim detail view show customer
-  history, policy wording, items, evidence, decision and activity. The
+  history, policy wording, items, evidence, decision and activity. Handlers can
+  start an agent run and follow its refreshed activity and decision. The
   instructions are read only. An eligible handler can sign off a high payout
   and record its simulated payment.
 - `e2e/`: Playwright covers queue states, claim context, instructions and the

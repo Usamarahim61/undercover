@@ -4,10 +4,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from agent.main import run as run_claim_agent
 from backend.database import Database
 
 DATABASE_PATH = Path(__file__).resolve().with_name("undercover.sqlite3")
@@ -28,6 +30,14 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 def get_database(request: Request) -> Database:
     """Return the app's SQLite database."""
     return request.app.state.database
+
+
+def run_agent_task(claim_id: str, thread_id: str, database: Database) -> None:
+    """Run the claim agent and release its reservation when it finishes."""
+    try:
+        run_claim_agent(claim_id, thread_id)
+    finally:
+        database.finish_agent_run(claim_id)
 
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
@@ -92,6 +102,23 @@ def get_claim(claim_id: str, database: DatabaseDependency) -> dict[str, object]:
 def list_handlers(database: DatabaseDependency) -> list[dict[str, object]]:
     """List handlers who can sign off a payout."""
     return database.list_handlers()
+
+
+@app.post("/api/claims/{claim_id}/run", status_code=202, operation_id="run_agent")
+def run_agent(
+    claim_id: str,
+    background_tasks: BackgroundTasks,
+    database: DatabaseDependency,
+) -> dict[str, str]:
+    """Queue one agent run for a waiting claim."""
+    try:
+        database.reserve_agent_run(claim_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    background_tasks.add_task(run_agent_task, claim_id, str(uuid4()), database)
+    return {"status": "queued"}
 
 
 @app.post("/api/claims/{claim_id}/start", operation_id="start_claim")

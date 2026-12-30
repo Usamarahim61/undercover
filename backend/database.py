@@ -69,7 +69,8 @@ class Database:
                 signed_off_by TEXT REFERENCES handlers(handler_id) ON DELETE RESTRICT,
                 payment_status TEXT NOT NULL DEFAULT 'not_requested'
                     CHECK (payment_status IN ('not_requested', 'simulated')),
-                payment_amount REAL
+                payment_amount REAL,
+                run_requested INTEGER NOT NULL DEFAULT 0 CHECK (run_requested IN (0, 1))
             );
             CREATE INDEX IF NOT EXISTS claims_policy_id_idx ON claims(policy_id);
             CREATE INDEX IF NOT EXISTS claims_customer_id_idx ON claims(customer_id);
@@ -154,6 +155,8 @@ class Database:
             "payment_status": "TEXT NOT NULL DEFAULT 'not_requested' CHECK "
             "(payment_status IN ('not_requested', 'simulated'))",
             "payment_amount": "REAL",
+            "run_requested": "INTEGER NOT NULL DEFAULT 0 CHECK "
+            "(run_requested IN (0, 1))",
         }
         for name, definition in additions.items():
             if name not in columns:
@@ -165,7 +168,8 @@ class Database:
         """Return the queue in its seeded order."""
         rows = self.connection.execute(
             """
-            SELECT claims.data, customers.data AS customer_data, claims.status
+            SELECT claims.data, customers.data AS customer_data, claims.status,
+                   claims.run_requested
             FROM claims JOIN customers USING (customer_id)
             ORDER BY claims.queue_order
             """
@@ -183,6 +187,7 @@ class Database:
                     "summary": claim["summary"],
                     "amount_claimed": claim["amount_claimed"],
                     "status": row["status"],
+                    "run_requested": bool(row["run_requested"]),
                 }
             )
         return claims
@@ -194,7 +199,8 @@ class Database:
             SELECT claims.data, policies.data AS policy_data,
                    customers.data AS customer_data, claims.status,
                    claims.decision, claims.signed_off_by,
-                   claims.payment_status, claims.payment_amount
+                   claims.payment_status, claims.payment_amount,
+                   claims.run_requested
             FROM claims
             JOIN policies USING (policy_id)
             JOIN customers USING (customer_id)
@@ -232,6 +238,7 @@ class Database:
             "signed_off_by": row["signed_off_by"],
             "payment_status": row["payment_status"],
             "payment_amount": row["payment_amount"],
+            "run_requested": bool(row["run_requested"]),
             "activities": [dict(activity) for activity in activities],
         }
 
@@ -258,6 +265,35 @@ class Database:
             if cursor.rowcount != 1:
                 raise ValueError("Claim is not waiting")
             self._add_activity(claim_id, "Agent started working on the claim.")
+
+    def reserve_agent_run(self, claim_id: str) -> None:
+        """Reserve one agent run for a waiting claim."""
+        with self.lock, self.connection:
+            claim = self._claim_row(claim_id)
+            if claim is None:
+                raise LookupError("Claim not found")
+            if claim["status"] != "waiting" or claim["run_requested"]:
+                raise ValueError("Claim is not available to run")
+            self.connection.execute(
+                "UPDATE claims SET run_requested = 1 WHERE claim_id = ?",
+                (claim_id,),
+            )
+            self._add_activity(claim_id, "Agent run queued.")
+
+    def finish_agent_run(self, claim_id: str) -> None:
+        """Release the agent run reservation and return unfinished work to waiting."""
+        with self.lock, self.connection:
+            claim = self._claim_row(claim_id)
+            if claim is None:
+                raise LookupError("Claim not found")
+            status = claim["status"]
+            if status == "in_progress" and claim["decision"] is None:
+                status = "waiting"
+                self._add_activity(claim_id, "Agent run ended before a decision.")
+            self.connection.execute(
+                "UPDATE claims SET status = ?, run_requested = 0 WHERE claim_id = ?",
+                (status, claim_id),
+            )
 
     def log_activity(self, claim_id: str, message: str) -> None:
         """Add an activity entry while a claim is in progress."""

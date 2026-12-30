@@ -6,6 +6,7 @@ interface DetailPanelProps {
   selectedSummary: ClaimSummary | null;
   handlers: Handler[];
   saving: boolean;
+  onRun: () => void;
   onSignOff: (handlerId: string) => void;
 }
 
@@ -14,6 +15,7 @@ export function DetailPanel({
   selectedSummary,
   handlers,
   saving,
+  onRun,
   onSignOff,
 }: Readonly<DetailPanelProps>) {
   if (claim) {
@@ -22,6 +24,7 @@ export function DetailPanel({
         <ClaimView
           claim={claim}
           handlers={handlers}
+          onRun={onRun}
           onSignOff={onSignOff}
           saving={saving}
         />

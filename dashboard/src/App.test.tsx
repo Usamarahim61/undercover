@@ -41,6 +41,7 @@ function detail(status: ClaimDetail["status"] = "waiting"): ClaimDetail {
       },
     ],
     status,
+    run_requested: false,
     customer: {
       name: "Maya Patel",
       previous_claims: [
@@ -101,6 +102,7 @@ const queue: ClaimSummary[] = [
     summary: "Flight home canceled by the airline.",
     amount_claimed: 420,
     status: "waiting",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1002",
@@ -110,6 +112,7 @@ const queue: ClaimSummary[] = [
     summary: "Bag arrived late.",
     amount_claimed: 180,
     status: "in_progress",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1003",
@@ -119,6 +122,7 @@ const queue: ClaimSummary[] = [
     summary: "Camera was stolen.",
     amount_claimed: 1300,
     status: "waiting_for_signoff",
+    run_requested: false,
   },
   {
     claim_id: "CLM-1004",
@@ -128,6 +132,7 @@ const queue: ClaimSummary[] = [
     summary: "Passport replacement costs.",
     amount_claimed: 240,
     status: "decided",
+    run_requested: false,
   },
 ];
 
@@ -140,44 +145,77 @@ function requestUrl(input: RequestInfo | URL): string {
 function installFetchMock(options?: {
   claimStatus?: ClaimDetail["status"];
   afterPayment?: boolean;
+  run?: boolean;
 }) {
   const requests: { url: string; init: RequestInit | undefined }[] = [];
-  let signedOff = false;
-  let paid = false;
+  const state = { signedOff: false, paid: false, runRequested: false };
+  const fetchClaimResponse = () => {
+    const claimStatus =
+      options?.run && state.runRequested
+        ? "in_progress"
+        : (options?.claimStatus ?? "waiting");
+    const claim = detail(claimStatus);
+    claim.run_requested = state.runRequested;
+    if (options?.run && state.runRequested) {
+      claim.activities = [
+        {
+          message: "Agent started working on the claim.",
+          created_at: "2026-06-25T12:00:00+00:00",
+        },
+      ];
+    }
+    if (state.paid && options?.afterPayment) {
+      claim.status = "decided";
+      claim.signed_off_by = state.signedOff ? "HND-01" : null;
+      claim.payment_status = "simulated";
+      claim.payment_amount = 1200;
+    }
+    return Response.json(claim);
+  };
+  const fetchQueueResponse = () =>
+    Response.json(
+      queue.map((item) => {
+        if (
+          options?.run &&
+          state.runRequested &&
+          item.claim_id === "CLM-1001"
+        ) {
+          return { ...item, status: "in_progress", run_requested: true };
+        }
+        return item;
+      }),
+    );
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = requestUrl(input);
     requests.push({ url, init });
-    if (url === "/api/claims") return Promise.resolve(Response.json(queue));
+    if (url === "/api/claims") return Promise.resolve(fetchQueueResponse());
     if (url === "/api/handlers")
       return Promise.resolve(Response.json(handlers));
-    if (url === "/api/instructions") {
+    if (url === "/api/instructions")
       return Promise.resolve(
         Response.json({
           instructions:
             "Use the policy wording.\nNever edit these instructions.",
         }),
       );
-    }
     if (url.endsWith("/sign-off")) {
-      signedOff = true;
+      state.signedOff = true;
       return Promise.resolve(Response.json({ status: "decided" }));
     }
+    if (url.endsWith("/run")) {
+      state.runRequested = true;
+      return Promise.resolve(
+        Response.json({ status: "queued" }, { status: 202 }),
+      );
+    }
     if (url.endsWith("/pay")) {
-      paid = true;
+      state.paid = true;
       return Promise.resolve(
         Response.json({ status: "simulated", amount: 1200 }),
       );
     }
-    if (url === "/api/claims/CLM-1001") {
-      const claim = detail(options?.claimStatus ?? "waiting");
-      if (paid && options?.afterPayment) {
-        claim.status = "decided";
-        claim.signed_off_by = signedOff ? "HND-01" : null;
-        claim.payment_status = "simulated";
-        claim.payment_amount = 1200;
-      }
-      return Promise.resolve(Response.json(claim));
-    }
+    if (url.startsWith("/api/claims/"))
+      return Promise.resolve(fetchClaimResponse());
     return Promise.resolve(
       Response.json({ detail: "Not found" }, { status: 404 }),
     );
@@ -227,6 +265,17 @@ it("loads the read-only instructions view", async () => {
   expect(requests.some((request) => request.url === "/api/instructions")).toBe(
     true,
   );
+});
+
+it("starts an agent run and shows the activity feed", async () => {
+  const requests = installFetchMock({ run: true });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Run agent" }));
+  expect(
+    await screen.findByText("Agent started working on the claim."),
+  ).toBeDefined();
+  expect(requests.some((request) => request.url.endsWith("/run"))).toBe(true);
+  expect(screen.getAllByText("In progress").length).toBeGreaterThan(0);
 });
 
 it("requires sign-off before recording the simulated high payout", async () => {
